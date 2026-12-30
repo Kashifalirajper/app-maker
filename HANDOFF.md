@@ -13,11 +13,13 @@ The real Kotlin project is on the office PC and has never been seen while buildi
 Needs Node.js 22 or newer, Git, and Android Studio with the Kotlin project already building.
 
 ```
-git clone https://github.com/Kashifalirajper/app-maker.git
-cd app-maker
+git clone https://github.com/Kashifalirajper/app-maker.git C:\app-maker
+cd C:\app-maker
 npm install
 npm start
 ```
+
+Keep the folder path short, like `C:\app-maker`. In a deep folder, Git and the installer tool hit the Windows limit of 260 characters.
 
 If `npm start` says Electron is missing, run `node node_modules/electron/install.js` once.
 
@@ -76,15 +78,17 @@ Then open this folder in Claude Code and ask for changes in plain words, for exa
 - The installer is not signed with a paid certificate, so Windows shows a warning the first time.
 - App data is not shared between PCs. Each PC has its own list of apps.
 
-
 ## Tested
 
 - Reading and changing both stand-in projects: `npm test`, 15 tests.
 - Setup, form and preview, by clicking through the real app: `test/e2e/run.js`.
+- Creating a signed release APK from `sample-app` through the app. Its name, App ID, version, signature, icon, splash and picture were checked in the APK file.
 
 ## Not tested yet
 
-- Creating a signed APK from start to finish through the app.
-- Running a created APK on Android.
+- Running a created APK on Android: `bash test/e2e/on-android.sh <apk> <app id> <picture prefix>` does this on an emulator.
+- The raised version number after a build (fixed, but not built again since).
+- Creating an APK from `test/fixtures/classic` through the app.
+- PDF, video, web page and text on a phone.
 - The Windows installer.
 - The real Kotlin project.
