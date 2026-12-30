@@ -57,10 +57,11 @@ const picture = (name) => path.join(art, name);
     await page.getByText(out).waitFor();
     if (scenario === 'classic') {
       const add = page.getByLabel('Add something that can change');
-      for (const label of ['main_image', 'document.pdf', 'WEB_URL', 'GREETING', 'help_url']) {
+      const wanted = ['main_image', 'document.pdf', 'WEB_URL', 'GREETING', 'help_url', 'splash_bg'];
+      for (const [index, label] of wanted.entries()) {
         const value = await add.locator('option', { hasText: label }).first().getAttribute('value');
         await add.selectOption(value);
-        await page.locator('.slots li').nth(['main_image', 'document.pdf', 'WEB_URL', 'GREETING', 'help_url'].indexOf(label)).waitFor();
+        await page.locator('.slots li').nth(index).waitFor();
       }
       await page.locator('.slots input').first().fill('Main picture');
       await page.locator('.slots input').first().blur();
@@ -101,6 +102,7 @@ const picture = (name) => path.join(art, name);
       await pick('slot-Document', picture('menu.pdf'));
       await page.getByLabel('Web link').fill('https://new.example.com/shop?a=1&b=2');
       await page.getByLabel('Greeting').fill('Salam! It\'s "new" $5');
+      await page.getByLabel('Splash bg').fill('#1d4e89');
       await shot('6-slots');
     }
     await page.getByText('Everything is ready.').waitFor();
@@ -132,5 +134,7 @@ const picture = (name) => path.join(art, name);
     process.exitCode = 1;
   }
   console.log('console problems:', problems);
-  await app.close();
+  // Gradle's helper keeps running after a build and holds on to the app's output, so do not wait for that to close.
+  await Promise.race([app.close(), new Promise((done) => { setTimeout(done, 5000); })]);
+  process.exit();
 })();

@@ -185,6 +185,16 @@ async function listAliases(jdk, file, password) {
   return aliases;
 }
 
+/** Opens the key itself, which can have its own password, so a wrong one is noticed before a build and not after it. */
+async function checkKeyPassword(jdk, { file, alias, password, keyPassword }) {
+  const { code, output } = await run(keytool(jdk), [...ENGLISH, '-certreq', '-alias', alias, '-keystore', file,
+    '-storepass:env', 'APP_MAKER_STORE', '-keypass:env', 'APP_MAKER_KEY'],
+  { env: { APP_MAKER_STORE: password, APP_MAKER_KEY: keyPassword || password } });
+  if (code !== 0) {
+    throw new BuildError(keyPassword ? 'The key password is not correct.' : 'This key has its own password. Open "The key has its own password" and enter it.', output);
+  }
+}
+
 async function createKeystore(jdk, { file, alias, password, owner }) {
   if (fs.existsSync(file)) throw new BuildError('A file with this name already exists. Choose another name so the old key is not lost.', '');
   const name = owner.replace(/([,+"\\<>;=#])/g, '\\$1');
@@ -194,4 +204,4 @@ async function createKeystore(jdk, { file, alias, password, owner }) {
   if (code !== 0) throw new BuildError('The signing key could not be created.', output);
 }
 
-module.exports = { buildApp, getTools, listAliases, createKeystore, workspaceFor, BuildError, Cancelled };
+module.exports = { buildApp, getTools, listAliases, checkKeyPassword, createKeystore, workspaceFor, BuildError, Cancelled };

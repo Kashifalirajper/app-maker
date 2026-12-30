@@ -7,7 +7,7 @@ const { createStore } = require('./store');
 const { createRenderer, MIME } = require('./render-host');
 const { checkApp, suggestAppId, nextVersionName } = require('./check');
 const { scanProject } = require('./core/scan');
-const { buildApp, getTools, listAliases, createKeystore, BuildError, Cancelled } = require('./core/build');
+const { buildApp, getTools, listAliases, checkKeyPassword, createKeystore, BuildError, Cancelled } = require('./core/build');
 
 if (process.env.APP_MAKER_DATA) app.setPath('userData', process.env.APP_MAKER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -163,6 +163,7 @@ const api = {
     const aliases = await listAliases(javaTools(), file, password);
     if (!aliases.includes(alias)) throw new Error('This file has no key with that name.');
     const lock = (text) => (text ? safeStorage.encryptString(text).toString('base64') : null);
+    await checkKeyPassword(javaTools(), { file, alias, password, keyPassword });
     store.saveSettings({ ...store.settings(), signing: { mode: 'keystore', file, alias, password: lock(password), keyPassword: lock(keyPassword) } });
     return getState();
   },

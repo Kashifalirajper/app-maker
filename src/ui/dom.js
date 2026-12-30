@@ -42,6 +42,13 @@ function working(button, on) {
   button.disabled = on;
 }
 
+/** "#FFF" or "#FF112233" (with Android's transparency first) -> "#RRGGBB" for the colour picker. */
+function plainColor(value) {
+  const hex = value.slice(1);
+  const full = hex.length < 6 ? [...hex].map((c) => c + c).join('') : hex;
+  return `#${full.slice(-6).toUpperCase()}`;
+}
+
 /** The name a file had before App Maker copied it. */
 const originalName = (file) => file.split('__').slice(1).join('__');
 

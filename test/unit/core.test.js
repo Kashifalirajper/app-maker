@@ -59,12 +59,12 @@ test('the classic project is understood', async () => {
   assert.equal(scan.appName, 'Old Brand');
   assert.equal(scan.appId, 'com.oldbrand.viewer');
   assert.equal(scan.versionCode, '7');
-  assert.deepEqual(scan.splash, { mode: 'drawable', type: 'drawable', name: 'logo' });
+  assert.deepEqual(scan.splash, { mode: 'drawable', type: 'drawable', name: 'logo', theme: 'AppTheme.Splash' });
   assert.equal(scan.kit, 'missing');
   assert.equal(scan.compileSdk, 36);
   assert.equal((await scanProject(SAMPLE)).compileSdk, 36);
   const labels = scan.candidates.map((c) => `${c.type}:${c.label}`);
-  assert.deepEqual(labels.sort(), ['image:logo', 'image:main_image', 'link:WEB_URL', 'link:help_url', 'pdf:document.pdf', 'text:GREETING'].sort());
+  assert.deepEqual(labels.sort(), ['color:splash_bg', 'image:logo', 'image:main_image', 'link:WEB_URL', 'link:help_url', 'pdf:document.pdf', 'text:GREETING'].sort());
   assert.ok(!JSON.stringify(scan.candidates).includes('commented'));
 });
 
@@ -81,7 +81,7 @@ test('every place that holds the old brand is changed in the classic project', a
     slots: {
       [id('main_image')]: { file: 'icon.png' }, [id('document.pdf')]: { file: 'new.pdf' },
       [id('help_url')]: { text: 'https://new.example.com/help?a=1&b=2' }, [id('WEB_URL')]: { text: 'https://new.example.com/$start' },
-      [id('GREETING')]: { text: 'Hello "you"' },
+      [id('GREETING')]: { text: 'Hello "you"' }, [id('splash_bg')]: { text: '#00AA11' },
     },
   });
   const gradle = read('viewer/build.gradle');
@@ -95,6 +95,7 @@ test('every place that holds the old brand is changed in the classic project', a
   assert.ok(strings.includes(`<string name="app_name" formatted="false">${name}</string>`));
   assert.ok(strings.includes(`name="main_title" translatable="false" formatted="false">${name}</string>`));
   assert.ok(strings.includes('>Commented</string>'));
+  assert.ok(read('viewer/src/main/res/values/themes.xml').includes('<color name="splash_bg">#00AA11</color>'));
   assert.ok(strings.includes('https://new.example.com/help?a=1&amp;b=2'));
   assert.ok(read('viewer/src/main/res/values-ur/strings.xml').includes(name));
   const code = read('viewer/src/main/java/com/oldbrand/viewer/MainActivity.kt');
@@ -104,6 +105,10 @@ test('every place that holds the old brand is changed in the classic project', a
   assert.ok(!exists('viewer/src/main/res/drawable/main_image.jpg'));
   assert.ok(exists('viewer/src/main/res/drawable-xxxhdpi/main_image.webp'));
   assert.ok(exists('viewer/src/main/res/drawable-xxxhdpi/logo.webp'));
+  const themes = read('viewer/src/main/res/values/themes.xml');
+  assert.equal(themes.split('windowSplashScreenAnimatedIcon">@drawable/app_maker_splash<').length, 2);
+  assert.match(themes, /<style name="AppTheme\.Splash">\s*<item name="android:windowSplashScreenAnimatedIcon">/);
+  assert.ok(exists('viewer/src/main/res/drawable-xxxhdpi/app_maker_splash.webp'));
   const files = await walk(root);
   assert.equal(files.filter((f) => /\/ic_launcher\./.test(f)).length, 6);
   assert.equal(files.filter((f) => /ic_launcher_foreground/.test(f)).length, 1);
@@ -189,4 +194,75 @@ test('picture sizes are read from PNG and JPEG files', () => {
 test('the sample uses the same switchable screen that Setup adds to a project', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   assert.equal(read('sample-app/app/src/main/java/com/appmaker/screen/AppMakerScreen.kt'), read('kit/AppMakerScreen.kt'));
+});
+
+/** The classic project with some files changed, for project styles that the stand-ins do not have. */
+async function variant(changes) {
+  const root = path.join(temp(), 'project');
+  await mirror(CLASSIC, root);
+  for (const [file, change] of Object.entries(changes)) {
+    const target = path.join(root, file);
+    const next = typeof change === 'function' ? change(fs.readFileSync(target, 'utf8')) : change;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, next);
+  }
+  return root;
+}
+const MANIFEST = 'viewer/src/main/AndroidManifest.xml';
+const GRADLE = 'viewer/build.gradle';
+
+test('a name written straight into the manifest is replaced', async () => {
+  const root = await variant({ [MANIFEST]: (s) => s.replace('android:label="@string/app_name"', 'android:label="Old Brand"').replace('android:label="@string/main_title"', '') });
+  assert.equal((await scanProject(root)).appName, 'Old Brand');
+  const { read } = await apply(root, {});
+  assert.match(read(MANIFEST), /android:label="@string\/app_maker_name"/);
+  assert.match(read('viewer/src/main/res/values/app_maker_name.xml'), /Tom &amp; Jerry/);
+});
+
+test('a project without an App ID or version in Gradle gets them', async () => {
+  const root = await variant({ [GRADLE]: (s) => s.replace(/^ *(applicationId|versionCode|versionName) .*\n/gm, '') });
+  assert.equal((await scanProject(root)).appId, 'com.oldbrand.viewer');
+  const gradle = (await apply(root, {})).read(GRADLE);
+  for (const line of ['applicationId = "com.newbrand.shop"', 'versionCode = 12', 'versionName = "1.0"']) assert.equal(gradle.split(line).length, 2);
+});
+
+test('flavors are found in Groovy and Kotlin Gradle files', async () => {
+  const groovy = await variant({ [GRADLE]: (s) => s.replace('buildTypes {', 'flavorDimensions "brand"\n    productFlavors {\n        free { dimension "brand" }\n        paid { dimension "brand"\n applicationIdSuffix ".paid" }\n    }\n    buildTypes {') });
+  assert.deepEqual((await scanProject(groovy)).flavors, ['free', 'paid']);
+  const kotlin = await variant({ [GRADLE]: (s) => s.replace('buildTypes {', 'productFlavors {\n create("free") { }\n register("paid") { }\n }\n buildTypes {') });
+  assert.deepEqual((await scanProject(kotlin)).flavors, ['free', 'paid']);
+});
+
+test('the project\'s own signing key is noticed', async () => {
+  assert.equal((await scanProject(CLASSIC)).signs, false);
+  const groovy = await variant({ [GRADLE]: (s) => s.replace('minifyEnabled false', 'minifyEnabled false\n signingConfig signingConfigs.release') });
+  assert.equal((await scanProject(groovy)).signs, true);
+  const kotlin = await variant({ [GRADLE]: (s) => s.replace('release {', 'getByName("release") {\n signingConfig = signingConfigs.getByName("release")') });
+  assert.equal((await scanProject(kotlin)).signs, true);
+});
+
+test('Firebase settings follow the new App ID', async () => {
+  const client = (name) => ({ client_info: { android_client_info: { package_name: name } } });
+  const root = await variant({ 'viewer/google-services.json': JSON.stringify({ client: [client('com.other'), client('com.oldbrand.viewer')] }) });
+  assert.match((await scanProject(root)).warnings.join(), /Firebase/);
+  const json = JSON.parse((await apply(root, {})).read('viewer/google-services.json'));
+  assert.deepEqual(json.client.map((c) => c.client_info.android_client_info.package_name), ['com.other', 'com.newbrand.shop']);
+});
+
+test('projects saved with Windows line endings work', async () => {
+  const crlf = (s) => s.replace(/\r?\n/g, '\r\n');
+  const root = await variant({ [GRADLE]: crlf, [MANIFEST]: crlf, 'viewer/src/main/res/values/strings.xml': crlf, 'viewer/src/main/java/com/oldbrand/viewer/MainActivity.kt': crlf });
+  const scan = await scanProject(root);
+  assert.equal(scan.appId, 'com.oldbrand.viewer');
+  assert.equal(scan.versionCode, '7');
+  assert.equal(scan.candidates.find((c) => c.label === 'WEB_URL').value, 'https://old.example.com/start');
+  const { read } = await apply(root, {});
+  assert.match(read(GRADLE), /applicationId = "com\.newbrand\.shop"\r?\n/);
+});
+
+test('an app without an icon gets one', async () => {
+  const root = await variant({ [MANIFEST]: (s) => s.replace(/^ *android:(icon|roundIcon)="@mipmap\/ic_launcher\w*"\n/gm, '') });
+  const { read, exists } = await apply(root, {});
+  assert.match(read(MANIFEST), /android:icon="@mipmap\/app_maker_icon"/);
+  assert.ok(exists('viewer/src/main/res/mipmap-anydpi-v26/app_maker_icon.xml'));
 });

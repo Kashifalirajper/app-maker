@@ -184,8 +184,7 @@ async function applyApp({ root, project, app, appDir, renderImage }) {
   // Splash screen
 
   const splashFile = app.splash?.file || icon.file;
-  if (project.splash.mode === 'theme') {
-    colors.app_maker_splash_background = app.splash?.background || icon.background;
+  const writeSplashPicture = async () => {
     const size = imageSize(own(splashFile));
     // Android cuts the splash picture to a circle 2/3 as wide as the picture, so keep the corners inside it.
     const ratio = size ? size.width / size.height : 1;
@@ -193,6 +192,10 @@ async function applyApp({ root, project, app, appDir, renderImage }) {
     await write(at(`${scan.module.resDir}/drawable-xxxhdpi/app_maker_splash.webp`), await renderImage(own(splashFile), {
       width: 1152, height: 1152, format: 'webp', box: { width: height * ratio, height },
     }));
+  };
+  if (project.splash.mode === 'theme') {
+    colors.app_maker_splash_background = app.splash?.background || icon.background;
+    await writeSplashPicture();
     let count = 0;
     for (const file of scan.files.filter(isValuesFile)) {
       edit(file, (xml) => T.replaceMasked(xml, T.maskXml(xml), /<style\s[^>]*[^/>]>[\s\S]*?<\/style>/g, (style) => {
@@ -213,6 +216,15 @@ async function applyApp({ root, project, app, appDir, renderImage }) {
     if (!count) throw outOfDate('The splash screen theme');
   } else if (project.splash.mode === 'drawable') {
     await replacePicture(project.splash.type, project.splash.name, splashFile, true);
+    const { theme } = scan.splash;
+    if (theme && scan.splash.name === project.splash.name && !(scan.compileSdk < 31)) {
+      await writeSplashPicture();
+      const style = new RegExp(`<style\\s[^>]*name="${T.escapeRegex(theme)}"(?:[^>]*[^/>])?>`, 'g');
+      for (const file of scan.files.filter(isValuesFile)) {
+        edit(file, (xml) => T.replaceMasked(xml, T.maskXml(xml), style, (m) =>
+          `${m[0]}\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/app_maker_splash</item>`).text);
+      }
+    }
   }
 
   await write(at(`${scan.module.resDir}/values/app_maker_colors.xml`),
@@ -233,6 +245,19 @@ async function applyApp({ root, project, app, appDir, renderImage }) {
       } else await fsp.copyFile(own(value.file), at(target.file));
     }
     if (target.kind === 'string' && value?.text && !setString(target.name, value.text)) throw outOfDate(`The text "${target.name}"`);
+    if (target.kind === 'color' && value?.text) {
+      if (!/^#[0-9A-F]{6}$/i.test(value.text)) throw new ProjectError(`"${value.text}" is not a colour.`);
+      let count = 0;
+      const find = new RegExp(`(<color\\s+name="${T.escapeRegex(target.name)}"\\s*>)[^<]*(</color>)`, 'g');
+      for (const file of scan.files.filter(isValuesFile)) {
+        edit(file, (xml) => {
+          const result = T.replaceMasked(xml, T.maskXml(xml), find, (m) => m[1] + value.text + m[2]);
+          count += result.count;
+          return result.text;
+        });
+      }
+      if (!count) throw outOfDate(`The colour "${target.name}"`);
+    }
     if (target.kind === 'code' && value?.text) {
       let count = 0;
       if (scan.files.includes(target.file)) {

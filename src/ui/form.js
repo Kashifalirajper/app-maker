@@ -219,6 +219,9 @@ const Form = {
     return section(state.scan.kit === 'used' ? 'More content' : 'App screen', 'screen', slots.map((slot) => {
       const value = app.slots[slot.id] || {};
       const set = (next) => { app.slots[slot.id] = next; };
+      if (slot.type === 'color') {
+        return Form.color(slot.label, value.text || plainColor(current(slot) || '#FFFFFF'), (text) => set({ text }));
+      }
       if (slot.type === 'link' || slot.type === 'text') {
         return Form.input(slot.label, value.text, (text) => set({ text: slot.type === 'link' ? text.trim() : text }), {
           placeholder: current(slot), long: slot.type === 'text' && current(slot).length > 60,

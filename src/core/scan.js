@@ -121,12 +121,16 @@ async function scanProject(root) {
 
   // Text in res/values
   const strings = [];
+  const colors = new Map();
   const themes = [];
   for (const file of files.filter(isValuesFile)) {
     const xml = maskXml(read(file));
     for (const m of xml.matchAll(/<string\s+([^>]*[^/>])>([\s\S]*?)<\/string>/g)) {
       const name = getAttr(` ${m[1]}`, 'name');
       if (name) strings.push({ file, name, value: unescapeResource(m[2]), main: /\/values\//.test(file) });
+    }
+    for (const m of xml.matchAll(/<color\s+name="(\w+)"\s*>\s*(#[0-9a-fA-F]{3,8})\s*<\/color>/g)) {
+      if (!colors.has(m[1])) colors.set(m[1], { file, value: m[2] });
     }
     for (const m of xml.matchAll(/<style\s+([^>]*[^/>])>([\s\S]*?)<\/style>/g)) {
       const items = {};
@@ -185,8 +189,11 @@ async function scanProject(root) {
   else {
     const themeName = parseRef(getAttr(manifest.launcher || '', 'android:theme') || getAttr(manifest.application, 'android:theme'), 'style')?.name;
     const background = themes.find((t) => t.name === themeName && t.items.windowBackground)?.items.windowBackground;
-    const found = drawableInside(background) || [...pictures.values()].find((p) => /splash/i.test(p.name));
+    const behind = drawableInside(background);
+    const found = behind || [...pictures.values()].find((p) => /splash/i.test(p.name));
     if (found) splash = { mode: 'drawable', type: found.type, name: found.name };
+    // From Android 12 the system shows the app icon instead of this background, so remember where to tell it otherwise.
+    if (behind) splash.theme = themeName;
   }
 
   // Everything else that can change
@@ -206,6 +213,7 @@ async function scanProject(root) {
   for (const s of strings.filter((x) => x.main && !labelNames.includes(x.name))) {
     add(isUrl(s.value) ? 'link' : 'text', s.name, s.file, { kind: 'string', name: s.name }, s.value);
   }
+  for (const [name, c] of colors) add('color', name, c.file, { kind: 'color', name }, c.value);
   const code = files.filter(isCodeFile);
   let kit = 'missing';
   for (const file of code) {

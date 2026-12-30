@@ -1,12 +1,19 @@
 'use strict';
 // Setup is done once, by the person who knows the Kotlin project.
 
-const TYPE_NAMES = { image: 'Picture', pdf: 'PDF', video: 'Video', link: 'Link', text: 'Text' };
+const TYPE_NAMES = { image: 'Picture', pdf: 'PDF', video: 'Video', link: 'Link', text: 'Text', color: 'Colour' };
 
 /** "WEB_URL" or "webUrl.pdf" -> "Web link": a first label for the form, which can be changed in Setup. */
 function friendlyLabel(name) {
   const words = name.replace(/\.\w+$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase().replace(/\bur[il]\b/g, 'link').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A small square in a project's colour ("#RGB", "#RRGGBB" or "#AARRGGBB"), or an empty space. */
+function swatch(value) {
+  const el = h('i');
+  if (value) el.style.background = plainColor(value);
+  return el;
 }
 
 const Setup = {
@@ -94,11 +101,11 @@ const Setup = {
     }[scan.kit]();
     const ok = scan.kit === 'used' || slots.length > 0;
     return card('What can change', true, ok ? 'Chosen' : 'Name, icon and splash only',
-      h('p', { class: 'note' }, 'The name, icon, splash screen, App ID and version can always change. Add the pictures, files, links and text that should change too, and give each a name that everyone understands.'),
+      h('p', { class: 'note' }, 'The name, icon, splash screen, App ID and version can always change. Add the pictures, files, links, text and colours that should change too, such as the splash background, and give each a name that everyone understands.'),
       slots.length > 0 && h('ul', { class: 'slots' }, slots.map((slot) => {
         const c = known.get(slot.id);
         return h('li', {},
-          c?.preview ? h('img', { src: c.preview, alt: '' }) : h('i'),
+          c?.preview ? h('img', { src: c.preview, alt: '' }) : swatch(slot.type === 'color' && c?.value),
           h('span', { class: 'note' }, TYPE_NAMES[slot.type]),
           h('input', { type: 'text', value: slot.label, 'aria-label': 'Name in the form', onchange: (e) => save(slots.map((s) => (s.id === slot.id ? { ...s, label: e.target.value.trim() } : s))) }),
           h('span', { class: 'path', title: c?.detail || '' }, c ? c.detail.split('/').pop() : 'No longer in the project'),

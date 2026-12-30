@@ -49,7 +49,7 @@ Then open this folder in Claude Code and ask for changes in plain words, for exa
 ## How one build works
 
 1. `mirror` copies the Kotlin project to `%LOCALAPPDATA%\AppMaker\work`. The original is never edited.
-2. `applyApp` changes the copy: app name, App ID, version, icon, splash, chosen pictures, files, links and texts, and the switchable screen.
+2. `applyApp` changes the copy: app name, App ID, version, icon, splash, chosen pictures, files, links, texts and colours, and the switchable screen.
 3. Gradle runs `assembleRelease` through the project's own wrapper, with the Java from Android Studio.
 4. `apksigner` signs the APK with the key chosen in Setup.
 5. `aapt2` reads the finished APK. If the name, App ID or version is not what was asked for, the build fails with a clear message.
@@ -80,15 +80,18 @@ Then open this folder in Claude Code and ask for changes in plain words, for exa
 
 ## Tested
 
-- Reading and changing both stand-in projects: `npm test`, 15 tests.
-- Setup, form and preview, by clicking through the real app: `test/e2e/run.js`.
-- Creating a signed release APK from `sample-app` through the app. Its name, App ID, version, signature, icon, splash and picture were checked in the APK file.
+On a Windows 11 PC with Android Studio, and on an Android 17 emulator.
+
+- Reading and changing projects: `npm test`, 22 tests. They cover both stand-in projects, Firebase, flavors, a name written straight into the manifest, missing App ID or icon, and Windows line endings.
+- Setup, form, preview and creating signed APKs from both stand-in projects, by clicking through the app: `test/e2e/run.js`. The version number goes up after a build.
+- Adding the switchable screen to a project: `test/e2e/kit.js`.
+- Opening the created apps with `test/e2e/on-android.sh`: image, web page, PDF, video, text, splash, the classic project, and the classic project with the switchable screen added.
+- Signing with a new `.p12` key and with an old `.jks` key that has its own key password.
+- A fresh clone from GitHub, `npm install`, and building the installer. The packaged app creates APKs.
 
 ## Not tested yet
 
-- Running a created APK on Android: `bash test/e2e/on-android.sh <apk> <app id> <picture prefix>` does this on an emulator.
-- The raised version number after a build (fixed, but not built again since).
-- Creating an APK from `test/fixtures/classic` through the app.
-- PDF, video, web page and text on a phone.
-- The Windows installer.
 - The real Kotlin project.
+- Running the installer itself (`dist/App-Maker-Setup.exe`), and any PC other than the one it was built on.
+- A real phone, and Android versions other than 17.
+- Updating an app that is already on a phone. It needs the same App ID, the same signing key and a higher version number.
