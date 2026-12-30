@@ -120,7 +120,7 @@ details > div { display: flex; flex-direction: column; gap: 14px; }
 .steps li + li { border-top: 1px solid var(--line); }
 .steps li::before { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #b9c8be; justify-self: center; }
 .steps li.now { color: var(--ink); font-weight: 600; }
-.steps li.now::before { border-color: var(--green) var(--green) var(--green) transparent; animation: spin 900ms linear infinite; }
+.steps li.now::before { border-color: var(--green) var(--green) var(--green) transparent; animation: spin 900ms steps(12) infinite; /* few frames, so the build gets the processor */ }
 .steps li.done { color: var(--ink); }
 .steps li.done::before { content: "\2713"; border-color: var(--green); background: var(--green); color: #fff; font-size: 12px; line-height: 16px; text-align: center; }
 .steps li.bad::before { content: "!"; border-color: var(--red); background: var(--red); color: #fff; font-weight: 700; font-size: 13px; line-height: 16px; text-align: center; }

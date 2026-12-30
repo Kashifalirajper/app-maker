@@ -123,6 +123,7 @@ const picture = (name) => path.join(art, name);
       await page.locator('#details summary').click();
       await page.locator('#details').scrollIntoViewIfNeeded();
       await shot('9-update');
+      assert.equal(await page.getByLabel('Version number').inputValue(), '2');
       console.log('next version', await page.getByLabel('Version number').inputValue(), 'App ID', await page.locator('#app-id').inputValue());
     }
   } catch (error) {

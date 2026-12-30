@@ -285,7 +285,11 @@ const Form = {
     App.busy = false;
     App.buildListener = null;
     clearInterval(tick);
-    if (result) App.setState(result.state);
+    if (result) {
+      // The build raised the version, so the copy in the form is out of date and must not be saved over it.
+      Form.app = result.state.apps.find((a) => a.id === app.id);
+      App.setState(result.state);
+    }
     const back = (label, kind = 'plain') => h('button', { type: 'button', class: kind, onclick: () => App.openApp(app.id) }, label);
     if (result?.cancelled || !result) {
       App.openApp(app.id);
