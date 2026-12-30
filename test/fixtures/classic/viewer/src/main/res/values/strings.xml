@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- <string name="app_name">Commented</string> -->
+    <string name="app_name">Old Brand</string>
+    <string name="main_title" translatable="false">Old Brand</string>
+    <string name="help_url" translatable="false">https://old.example.com/help</string>
+</resources>

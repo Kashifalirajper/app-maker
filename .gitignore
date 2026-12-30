@@ -1,0 +1,19 @@
+node_modules/
+dist/
+sample-app/**/build/
+test/fixtures/**/build/
+.gradle/
+.kotlin/
+.idea/
+local.properties
+
+# Never publish signing keys, passwords or Firebase settings
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+google-services.json
+.env*
+*.apk
+*.aab

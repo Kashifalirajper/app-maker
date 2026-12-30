@@ -1,0 +1,64 @@
+{
+  "name": "app-maker",
+  "productName": "App Maker",
+  "version": "1.0.0",
+  "description": "Create new Android apps from your Kotlin project without opening Android Studio",
+  "author": "App Maker",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit/core.test.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  },
+  "build": {
+    "appId": "com.appmaker.desktop",
+    "productName": "App Maker",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "kit",
+        "to": "kit"
+      },
+      {
+        "from": "sample-app",
+        "to": "sample-app",
+        "filter": [
+          "**/*",
+          "!**/build/**",
+          "!**/.gradle/**",
+          "!**/.kotlin/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "App-Maker-Setup.${ext}",
+      "shortcutName": "App Maker",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
+  }
+}

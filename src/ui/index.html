@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file: blob: data:; media-src file:">
+  <title>App Maker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="rail">
+    <button class="new" id="new-app" type="button">New app</button>
+    <nav id="apps" aria-label="Your apps"></nav>
+    <button class="rail-link" id="open-setup" type="button">Setup</button>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+  <aside class="stage" id="stage" aria-label="Preview"></aside>
+  <div id="toast" role="alert" hidden></div>
+  <script src="imaging.js"></script>
+  <script src="dom.js"></script>
+  <script src="preview.js"></script>
+  <script src="setup.js"></script>
+  <script src="form.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
